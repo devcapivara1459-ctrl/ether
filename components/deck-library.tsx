@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Layers3, Plus, Trash2 } from 'lucide-react';
 import { deckPresets, presetSource } from '../lib/deck-presets';
+import { CardArtFields, CardArtPreview } from './card-art';
 import { Button } from './ui/button';
 import { categories, countCards, validateDeck, type Deck, type DeckCard } from '../lib/decks';
 
@@ -11,18 +12,20 @@ const newRow = (): Row => ({ rowId: crypto.randomUUID(), name: '', category: 'N�
 
 function DeckEditor({ decks, deck, onSave, onCancel }: { decks: Deck[]; deck: Deck; onSave: (deck: Deck) => void; onCancel: () => void }) {
   const [rows, setRows] = useState<Row[]>(() => deck.cards.map(card => ({ ...card, rowId: crypto.randomUUID() })));
+  const [reading, setReading] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const update = (id: string, patch: Partial<DeckCard>) => setRows(previous =>
     previous.map(row => row.rowId === id ? { ...row, ...patch } : row));
 
   return <form className="surface deck-editor" onSubmit={event => {
     event.preventDefault();
+    if (reading.length) return;
     const form = new FormData(event.currentTarget);
     const candidate = {
       id: deck.id,
       name: String(form.get('name')).trim(),
       archetype: String(form.get('archetype')).trim(),
-      cards: rows.map(({ name, category, copies }) => ({ name: name.trim(), category, copies })),
+      cards: rows.map(({ name, category, copies, art }) => ({ name: name.trim(), category, copies, art: art?.trim() || undefined })),
     };
     const problem = validateDeck(candidate, decks);
     setError(problem);
@@ -41,23 +44,24 @@ function DeckEditor({ decks, deck, onSave, onCancel }: { decks: Deck[]; deck: De
       </select></label>
       <label>Cópias<input required type="number" min={1} max={999} value={row.copies || ''} onChange={event => update(row.rowId, { copies: Number(event.target.value) })} /></label>
       <Button variant="danger" aria-label={'Remover carta ' + (index + 1)} onClick={() => setRows(previous => previous.filter(item => item.rowId !== row.rowId))}><Trash2 size={17} /></Button>
+      <CardArtFields art={row.art ?? ''} onChange={art => update(row.rowId, { art })}
+        onBusy={busy => setReading(previous => busy ? [...previous, row.rowId] : previous.filter(id => id !== row.rowId))} />
     </div>)}
     <Button onClick={() => setRows(previous => [...previous, newRow()])}><Plus size={17} /> Adicionar carta</Button>
     {error && <p className="notice" role="alert">{error}</p>}
     <div className="pool-actions">
-      <Button type="submit" variant="primary">Salvar deck</Button>
+      <Button type="submit" variant="primary" disabled={reading.length > 0}>Salvar deck</Button>
       <Button onClick={onCancel}>Cancelar</Button>
     </div>
   </form>;
 }
 
-export function DeckLibrary({ decks, save }: { decks: Deck[]; save: (decks: Deck[]) => void }) {
+export function DeckLibrary({ decks, save }: { decks: Deck[]; save: (decks: Deck[]) => boolean }) {
   const [presetName, setPresetName] = useState('');
   const preset = deckPresets.find(item => item.name === presetName);
   const [editing, setEditing] = useState<Deck | null>(null);
   if (editing) return <DeckEditor key={editing.id} decks={decks} deck={editing} onCancel={() => setEditing(null)} onSave={deck => {
-    save(decks.some(item => item.id === deck.id) ? decks.map(item => item.id === deck.id ? deck : item) : [...decks, deck]);
-    setEditing(null);
+    if (save(decks.some(item => item.id === deck.id) ? decks.map(item => item.id === deck.id ? deck : item) : [...decks, deck])) setEditing(null);
   }} />;
 
   return <section className="deck-library" aria-label="Decks cadastrados">
@@ -88,7 +92,7 @@ export function DeckLibrary({ decks, save }: { decks: Deck[]; save: (decks: Deck
         </div>
       </div>
       {deck.cards.length > 0 && <details><summary><Layers3 size={17} /> Lista de cartas</summary>
-        <ul className="action-log">{deck.cards.map(card => <li key={card.category + '|' + card.name}><span>{card.name} · {card.category}</span><strong>×{card.copies}</strong></li>)}</ul>
+        <ul className="action-log">{deck.cards.map(card => <li key={card.category + '|' + card.name}><div className="deck-card-entry">{card.art && <CardArtPreview art={card.art} name={card.name} />}{card.name} · {card.category}</div><strong>×{card.copies}</strong></li>)}</ul>
       </details>}
     </article>)}
   </section>;

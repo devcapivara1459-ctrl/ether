@@ -233,10 +233,17 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const go = (next: View) => { setView(next); window.scrollTo(0, 0); };
-  const commit = (next: Saved) => {
-    setEdited(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); setError(''); }
-    catch { setError('Não foi possível salvar neste dispositivo. Libere espaço antes de fechar a página.'); }
+  const commit = (next: Saved, requireStorage = false) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      setEdited(next);
+      setError('');
+      return true;
+    } catch {
+      if (!requireStorage) setEdited(next);
+      setError('Não foi possível salvar neste dispositivo. Libere espaço ou reduza as imagens do deck.');
+      return false;
+    }
   };
 
   useEffect(() => {
@@ -302,7 +309,7 @@ export default function Home() {
           send={action => { if (saved.active) commit({ ...saved, active: dispatch(saved.active, action) }); }}
           step={direction => { if (saved.active) commit({ ...saved, active: travel(saved.active, direction) }); }}
           archive={() => { if (saved.active) { commit({ ...saved, active: null, past: [saved.active, ...saved.past] }); go('history'); } }} />}
-        {view === 'decks' && <DeckLibrary decks={saved.decks} save={decks => commit({ ...saved, decks })} />}
+        {view === 'decks' && <DeckLibrary decks={saved.decks} save={decks => commit({ ...saved, decks }, true)} />}
         {view === 'history' && <section className="surface past">
           {saved.past.length === 0 ? <p><ScrollText size={22} /> Nenhuma partida encerrada foi salva.</p> : saved.past.map((timeline, index) => {
             const game = current(timeline);
