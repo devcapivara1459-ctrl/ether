@@ -221,7 +221,7 @@ export default function Home() {
     const updateNetwork = window.setTimeout(onNetwork, 0);
     let mounted = true;
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js')
+      navigator.serviceWorker.register((process.env.NEXT_PUBLIC_BASE_PATH || '') + '/sw.js')
         .then(() => navigator.serviceWorker.ready)
         .then(() => { if (mounted) setReady(true); })
         .catch(() => { if (mounted) setReady(false); });

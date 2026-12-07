@@ -26,6 +26,10 @@ Abra http://127.0.0.1:4173 e aguarde a indicação **Pronto para jogar offline**
 
 A partida em andamento, sua linha do tempo, o histórico de partidas encerradas e as preferências ficam no armazenamento local do navegador. Em **Encerrar partida**, selecione o vencedor ou encerre sem vencedor e use **Salvar no histórico**. Antes de arquivar, o encerramento ainda pode ser desfeito.
 
+## Publicação no GitHub Pages
+
+O workflow em `.github/workflows/pages.yml` testa e publica o build estático a cada atualização de `main`. Em **Settings → Pages**, a fonte de publicação é **GitHub Actions**. O caminho do site é aplicado a todos os recursos, ao manifesto e ao service worker durante o build.
+
 ## Deploy na Vercel
 
 Importe o repositório na Vercel com preset **Next.js**. O `vercel.json` define `npm run build`, a saída estática `out` e o cabeçalho de atualização do service worker. A Fase 1 não exige variáveis de ambiente. Após o deploy, abra o endereço HTTPS e verifique a prontidão offline.
