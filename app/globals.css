@@ -148,3 +148,20 @@ details[open] > summary > svg:last-child { transform: rotate(90deg); }
   .setup-grid:not(.rules) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+.deck-library, .deck-editor { display: grid; gap: 14px; }
+.deck-editor > .button { justify-self: start; }
+.deck-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.deck-heading h3 { font: 500 1.35rem var(--heading); }
+.deck-heading p, .deck-heading output { color: var(--muted); }
+.deck-fields, .deck-row { display: grid; gap: 10px; align-items: end; }
+.deck-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.deck-row { grid-template-columns: minmax(0, 1fr) minmax(120px, .6fr) minmax(70px, .3fr) auto; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.deck-fields label, .deck-row label { margin: 0; }
+.deck-card h2 { overflow-wrap: anywhere; }
+.deck-card details { margin-top: 12px; }
+@media (max-width: 570px) {
+  .deck-fields { grid-template-columns: minmax(0, 1fr); }
+  .deck-row { grid-template-columns: minmax(0, 1fr) 76px auto; }
+  .deck-row label:first-child { grid-column: 1 / -1; }
+}

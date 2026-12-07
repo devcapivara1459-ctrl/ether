@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abra http://localhost:3000. A configuração inicial usa 20 PV, limite de 40 PV e rotação de 180° para o segundo jogador. O nome do deck é informado manualmente. Em **Configurações**, é possível desativar a rotação e cadastrar outros tipos de Pilhas.
+Abra http://localhost:3000. A configuração inicial usa 20 PV, limite de 40 PV e rotação de 180° para o segundo jogador. Em **Meus decks**, cadastre o nome, arquétipo opcional e a lista de cartas com categorias e quantidades. Na nova partida, selecione um deck para preencher o nome e o contador inicial do baralho, ou informe o nome manualmente. Os cadastros ficam neste navegador. Em **Configurações**, é possível desativar a rotação e cadastrar outros tipos de Pilhas.
 
 ## Verificação e PWA
 
@@ -39,4 +39,4 @@ Importe o repositório na Vercel com preset **Next.js**. O `vercel.json` define 
 - [Site oficial](https://ethertcg.com.br/) e [manual oficial](https://ethertcg.com.br/LearnToPlay).
 - [Marionetes](https://ethertcg.com.br/arquetipo-marionetes) descreve geração de 1 Fio na entrada de Servan e no início do turno, incluindo a entrada durante a preparação. Ao marcar Servan em campo ou iniciar o turno de seu jogador, o aplicativo oferece a geração com confirmação. A legalidade da entrada e os alvos são verificados na mesa física. O Especial descarta 1 Fio. Assumir controle descarta 3 Fios e o atalho registra uma ativação por turno.
 - O [Éther Compendium](https://ethercompendium.com.br/) não pôde ser consultado nesta implementação. Os modificadores de Marionete Executora e Conselheiro do Rei e as condições de Boneco de Seda, Boneco de Umbra, Lucy e Necromantes ficam como registros manuais. As descrições dos efeitos podem ser registradas e removidas pelos jogadores.
-- Campo com espaços de criatura, catálogo, coleção e montador de decks pertencem à Fase 2. Neon, Drizzle, autenticação, salas, QR Code, sincronização e estatísticas pertencem à Fase 3.
+- Campo com espaços de criatura, catálogo, coleção e validação das regras de montagem pertencem à Fase 2. Neon, Drizzle, autenticação, salas, QR Code, sincronização e estatísticas pertencem à Fase 3.

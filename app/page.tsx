@@ -2,15 +2,17 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Activity, BookOpen, ChevronRight, CircleHelp, Clock3, Download, Flame, Heart, History, Layers3, LibraryBig, Minus, Plus, Redo2, ScrollText, Settings2, Shield, Sparkles, Swords, Undo2, Users, WifiOff } from 'lucide-react';
+import { DeckLibrary } from '../components/deck-library';
+import { countCards, type Deck } from '../lib/decks';
 import { Button } from '../components/ui/button';
 import { createMatch, current, dispatch, pool, round, travel, type Action, type Match, type Side, type Timeline } from '../lib/match';
 import { arquétipos, custosServan, fios, pilhasIniciais } from '../lib/marionetes';
 
-type View = 'home' | 'setup' | 'table' | 'history' | 'settings';
-type Saved = { active: Timeline | null; past: Timeline[]; resources: string[]; flipped: boolean };
+type View = 'home' | 'setup' | 'table' | 'history' | 'settings' | 'decks';
+type Saved = { active: Timeline | null; past: Timeline[]; resources: string[]; flipped: boolean; decks: Deck[] };
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 const key = 'ether-companion-v1';
-const blank: Saved = { active: null, past: [], resources: pilhasIniciais, flipped: true };
+const blank: Saved = { active: null, past: [], resources: pilhasIniciais, flipped: true, decks: [] };
 const subscribe = () => () => {};
 let storedRaw: string | null | undefined;
 let storedSnapshot = blank;
@@ -21,7 +23,7 @@ function readSaved(): Saved {
     if (raw === storedRaw) return storedSnapshot;
     const parsed = raw ? JSON.parse(raw) : blank;
     storedRaw = raw;
-    storedSnapshot = parsed && Array.isArray(parsed.past) && Array.isArray(parsed.resources) ? parsed : blank;
+    storedSnapshot = parsed && Array.isArray(parsed.past) && Array.isArray(parsed.resources) ? { ...blank, ...parsed, decks: Array.isArray(parsed.decks) ? parsed.decks : [] } : blank;
     return storedSnapshot;
   } catch { return blank; }
 }
@@ -31,13 +33,22 @@ const duration = (milliseconds: number) => {
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
 };
 
-function Setup({ start, hasActive }: { start: (match: Timeline) => void; hasActive: boolean }) {
+function Setup({ start, hasActive, decks }: { start: (match: Timeline) => void; hasActive: boolean; decks: Deck[] }) {
+  const [deckIds, setDeckIds] = useState<[string, string]>(["", ""]);
   return <form className="surface setup" onSubmit={event => {
     event.preventDefault();
     if (hasActive && !window.confirm('Substituir a partida em andamento?')) return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? '').trim();
-    const player = (index: Side) => ({ name: value('name' + index) || 'Jogador ' + (index + 1), deck: value('deck' + index), archetype: value('archetype' + index) });
+    const player = (index: Side) => {
+      const deck = decks.find(item => item.id === value('savedDeck' + index));
+      return {
+        name: value('name' + index) || 'Jogador ' + (index + 1),
+        deck: deck?.name ?? value('deck' + index),
+        archetype: value('archetype' + index),
+        cards: deck ? countCards(deck.cards) : 0,
+      };
+    };
     start(createMatch({
       players: [player(0), player(1)], life: Number(value('life')), maxLife: Number(value('max')),
       starter: value('starter') === '1' ? 1 : 0, timed: data.has('timed'), at: Date.now(),
@@ -47,7 +58,18 @@ function Setup({ start, hasActive }: { start: (match: Timeline) => void; hasActi
       <legend>Jogador {side + 1}</legend>
       <label>Nome<input name={'name' + side} defaultValue={'Jogador ' + (side + 1)} maxLength={40} required /></label>
       <label>Arquétipo<select name={'archetype' + side} defaultValue={arquétipos[side]}>{arquétipos.map(item => <option key={item}>{item}</option>)}</select></label>
-      <label>Deck<input name={'deck' + side} placeholder="Nome do deck (opcional)" maxLength={80} /></label>
+      {decks.length > 0 && <label>Deck cadastrado<select name={'savedDeck' + side} value={deckIds[side]} onChange={event => {
+        const id = event.target.value;
+        setDeckIds(previous => side === 0 ? [id, previous[1]] : [previous[0], id]);
+        const selected = decks.find(item => item.id === id);
+        const archetype = arquétipos.find(item => item.toLocaleLowerCase('pt-BR') === selected?.archetype.toLocaleLowerCase('pt-BR'));
+        const field = event.target.form?.elements.namedItem('archetype' + side);
+        if (archetype && field instanceof HTMLSelectElement) field.value = archetype;
+      }}>
+        <option value="">Informar manualmente</option>
+        {decks.map(deck => <option key={deck.id} value={deck.id}>{deck.name}</option>)}
+      </select></label>}
+      {!deckIds[side] && <label>Deck<input name={'deck' + side} placeholder="Nome do deck (opcional)" maxLength={80} /></label>}
     </fieldset>)}</div>
     <fieldset><legend>Regras da mesa</legend><div className="setup-grid rules">
       <label>Vida inicial<input name="life" type="number" min={1} max={999} defaultValue={20} required onChange={event => {
@@ -191,7 +213,6 @@ function Table({ timeline, resources, flipped, send, step, archive }: {
 }
 
 const deferred = [
-  { title: 'Meus decks', icon: LibraryBig, description: 'Montagem e coleção', phase: 'Fase 2' },
   { title: 'Catálogo de cartas', icon: Layers3, description: 'Busca e cadastro de cartas', phase: 'Fase 2' },
   { title: 'Estatísticas', icon: Activity, description: 'Desempenho em partidas', phase: 'Fase 3' },
 ];
@@ -236,7 +257,7 @@ export default function Home() {
   }, []);
 
   const summary = saved.active ? current(saved.active) : null;
-  const titles = { setup: 'Nova partida', table: 'Mesa de duelo', history: 'Histórico de partidas', settings: 'Configurações' };
+  const titles = { setup: 'Nova partida', table: 'Mesa de duelo', history: 'Histórico de partidas', settings: 'Configurações', decks: 'Meus decks' };
   return <div className="app-shell">
     <header className="header"><div className="header-inner">
       <button className="brand" onClick={() => go('home')} aria-label="Éther Companion, início"><span className="brand-icon"><Swords size={23} /></span><span>Éther <b>Companion</b></span></button>
@@ -263,17 +284,19 @@ export default function Home() {
             <button className="nav-tile" onClick={() => go('history')}><History /><span><strong>Histórico de partidas</strong><small>{saved.past.length} partidas salvas</small></span><ChevronRight className="chevron" /></button>
             <a className="nav-tile" href="https://ethertcg.com.br/LearnToPlay" target="_blank" rel="noreferrer"><BookOpen /><span><strong>Manual do jogo</strong><small>Guia oficial do Éther TCG</small></span><ChevronRight className="chevron" /></a>
             <button className="nav-tile" onClick={() => go('settings')}><Settings2 /><span><strong>Configurações</strong><small>Orientação, Pilhas e instalação</small></span><ChevronRight className="chevron" /></button>
+            <button className="nav-tile" onClick={() => go('decks')}><LibraryBig /><span><strong>Meus decks</strong><small>Cadastrar e editar baralhos</small></span><ChevronRight className="chevron" /></button>
             {deferred.map(({ title, icon: Icon, description, phase }) => <div className="nav-tile subdued" key={title}><Icon /><span><strong>{title}</strong><small>{description}</small></span><span className="phase">{phase}</span></div>)}
           </div>
         </section>
         <div className="local-note"><WifiOff size={17} /> {ready ? 'Pronto para jogar offline' : 'Partidas salvas neste dispositivo'} <span /> <Users size={17} /> Dois jogadores em um dispositivo</div>
       </> : <>
         <div className="page-title"><Button variant="ghost" onClick={() => go('home')}>Voltar ao menu</Button><h1>{titles[view]}</h1></div>
-        {view === 'setup' && <Setup hasActive={!!saved.active} start={timeline => { commit({ ...saved, active: timeline }); go('table'); }} />}
+        {view === 'setup' && <Setup hasActive={!!saved.active} decks={saved.decks} start={timeline => { commit({ ...saved, active: timeline }); go('table'); }} />}
         {view === 'table' && saved.active && <Table timeline={saved.active} resources={saved.resources} flipped={saved.flipped}
           send={action => { if (saved.active) commit({ ...saved, active: dispatch(saved.active, action) }); }}
           step={direction => { if (saved.active) commit({ ...saved, active: travel(saved.active, direction) }); }}
           archive={() => { if (saved.active) { commit({ ...saved, active: null, past: [saved.active, ...saved.past] }); go('history'); } }} />}
+        {view === 'decks' && <DeckLibrary decks={saved.decks} save={decks => commit({ ...saved, decks })} />}
         {view === 'history' && <section className="surface past">
           {saved.past.length === 0 ? <p><ScrollText size={22} /> Nenhuma partida encerrada foi salva.</p> : saved.past.map((timeline, index) => {
             const game = current(timeline);

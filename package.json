@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Assistente de mesa para Éther TCG",
   "scripts": {
-    "test": "tsx --test lib/match.test.ts",
+    "test": "tsx --test lib/match.test.ts lib/decks.test.ts",
     "dev": "next dev",
     "lint": "eslint .",
     "build": "next build && node scripts/offline.mjs",

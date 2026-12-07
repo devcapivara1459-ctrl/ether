@@ -30,13 +30,15 @@ export const round = (match: Match) => Math.ceil(match.turn / 2);
 export const pool = (player: Player, name: string): Pool => Object.hasOwn(player.pools, name) ? player.pools[name] : { available: 0, discarded: 0 };
 const clamp = (number: number, max = Number.MAX_SAFE_INTEGER) => Math.min(max, Math.max(0, Math.trunc(number)));
 
+type PlayerSetup = Pick<Player, 'name' | 'deck' | 'archetype'> & Partial<Pick<Player, 'cards'>>;
+
 export function createMatch(options: {
-  players: [Pick<Player, 'name' | 'deck' | 'archetype'>, Pick<Player, 'name' | 'deck' | 'archetype'>];
+  players: [PlayerSetup, PlayerSetup];
   life: number; maxLife: number; starter: Side; timed: boolean; at: number;
 }): Timeline {
   const maxLife = Math.max(1, clamp(options.maxLife));
   const buildPlayer = (player: typeof options.players[number]): Player => ({
-    ...player, life: Math.max(1, clamp(options.life, maxLife)), cards: 0, discard: 0,
+    ...player, life: Math.max(1, clamp(options.life, maxLife)), cards: clamp(player.cards ?? 0), discard: 0,
     servan: false, lastControl: null, pools: Object.fromEntries(pilhasIniciais.map(name => [name, { available: 0, discarded: 0 }])), notes: [],
   });
   const state: Match = {
