@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abra http://localhost:3000. A configuração inicial usa 20 PV, limite de 40 PV e rotação de 180° para o segundo jogador. Em **Meus decks**, cadastre o nome, arquétipo opcional e a lista de cartas com categorias e quantidades. Na nova partida, selecione um deck para preencher o nome e o contador inicial do baralho, ou informe o nome manualmente. Os cadastros ficam neste navegador. Em **Configurações**, é possível desativar a rotação e cadastrar outros tipos de Pilhas.
+Abra http://localhost:3000. A configuração inicial usa 20 PV, limite de 40 PV e rotação de 180° para o segundo jogador. Em **Meus decks**, cadastre o nome, arquétipo opcional e a lista de cartas com categorias e quantidades. Na nova partida, selecione um deck para preencher o nome e o contador inicial do baralho, ou informe o nome manualmente. Os cadastros ficam neste navegador. Em **Decks pré-construídos**, é possível criar uma cópia editável dos oito decks de Eras Místicas do [site oficial](https://ethertcg.com.br/Decks). Os modelos incluem nomes, categorias e quantidades. Em **Configurações**, é possível desativar a rotação e cadastrar outros tipos de Pilhas.
 
 ## Verificação e PWA
 

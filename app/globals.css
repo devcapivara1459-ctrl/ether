@@ -165,3 +165,8 @@ details[open] > summary > svg:last-child { transform: rotate(90deg); }
   .deck-row { grid-template-columns: minmax(0, 1fr) 76px auto; }
   .deck-row label:first-child { grid-column: 1 / -1; }
 }
+
+.deck-presets { display: grid; gap: 10px; }
+.deck-preset-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 9px; }
+.deck-preset-controls label { flex: 1 1 230px; }
+.deck-presets a { justify-self: start; color: var(--gold); text-decoration: underline; }

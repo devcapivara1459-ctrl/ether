@@ -1,4 +1,4 @@
-export const categories = ['Nível 1', 'Nível 2', 'Nível 3', 'Nível E', 'Terreno', 'Ativação', 'Pilha', 'Outras'] as const;
+export const categories = ['Nível 1', 'Nível 2', 'Nível 3', 'Nível E', 'Terreno', 'Ativação', 'Especial', 'Armadilha', 'Pilha', 'Outras'] as const;
 export type Category = typeof categories[number];
 export type DeckCard = { name: string; category: Category; copies: number };
 export type Deck = { id: string; name: string; archetype: string; cards: DeckCard[] };

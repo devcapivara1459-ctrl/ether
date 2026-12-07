@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Layers3, Plus, Trash2 } from 'lucide-react';
+import { deckPresets, presetSource } from '../lib/deck-presets';
 import { Button } from './ui/button';
 import { categories, countCards, validateDeck, type Deck, type DeckCard } from '../lib/decks';
 
@@ -51,6 +52,8 @@ function DeckEditor({ decks, deck, onSave, onCancel }: { decks: Deck[]; deck: De
 }
 
 export function DeckLibrary({ decks, save }: { decks: Deck[]; save: (decks: Deck[]) => void }) {
+  const [presetName, setPresetName] = useState('');
+  const preset = deckPresets.find(item => item.name === presetName);
   const [editing, setEditing] = useState<Deck | null>(null);
   if (editing) return <DeckEditor key={editing.id} decks={decks} deck={editing} onCancel={() => setEditing(null)} onSave={deck => {
     save(decks.some(item => item.id === deck.id) ? decks.map(item => item.id === deck.id ? deck : item) : [...decks, deck]);
@@ -60,6 +63,20 @@ export function DeckLibrary({ decks, save }: { decks: Deck[]; save: (decks: Deck
   return <section className="deck-library" aria-label="Decks cadastrados">
     <div className="deck-heading"><p>{decks.length === 0 ? 'Nenhum deck cadastrado neste dispositivo.' : decks.length + (decks.length === 1 ? ' deck cadastrado' : ' decks cadastrados')}</p>
       <Button variant="primary" onClick={() => setEditing({ id: crypto.randomUUID(), name: '', archetype: '', cards: [] })}><Plus size={17} /> Cadastrar deck</Button></div>
+    <section className="surface deck-presets" aria-labelledby="presets-heading">
+      <h2 id="presets-heading">Decks pré-construídos</h2>
+      <div className="deck-preset-controls">
+        <label>Modelo de Eras Místicas<select value={presetName} onChange={event => setPresetName(event.target.value)}>
+          <option value="">Selecione um modelo</option>
+          {deckPresets.map(model => <option key={model.name} value={model.name}>{model.name} · {countCards(model.cards)} cartas</option>)}
+        </select></label>
+        <Button disabled={!preset} onClick={() => {
+          if (!preset) return;
+          setEditing({ id: crypto.randomUUID(), name: preset.name, archetype: preset.name, cards: preset.cards });
+        }}>Criar a partir do modelo</Button>
+      </div>
+      <a href={presetSource} target="_blank" rel="noreferrer">Consultar listas no site oficial</a>
+    </section>
     {decks.map(deck => <article className="surface deck-card" key={deck.id}>
       <div className="deck-heading">
         <div><h2>{deck.name}</h2><p>{deck.archetype && deck.archetype + ' · '}{countCards(deck.cards)} cartas</p></div>

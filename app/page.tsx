@@ -34,6 +34,11 @@ const duration = (milliseconds: number) => {
 };
 
 function Setup({ start, hasActive, decks }: { start: (match: Timeline) => void; hasActive: boolean; decks: Deck[] }) {
+  const archetypeOptions = Array.from(decks.reduce((options, deck) => {
+    const key = deck.archetype.toLocaleLowerCase('pt-BR');
+    if (key && !options.has(key)) options.set(key, deck.archetype);
+    return options;
+  }, new Map<string, string>(arquétipos.map(item => [item.toLocaleLowerCase('pt-BR'), item]))).values());
   const [deckIds, setDeckIds] = useState<[string, string]>(["", ""]);
   return <form className="surface setup" onSubmit={event => {
     event.preventDefault();
@@ -57,12 +62,12 @@ function Setup({ start, hasActive, decks }: { start: (match: Timeline) => void; 
     <div className="setup-grid">{([0, 1] as const).map(side => <fieldset key={side}>
       <legend>Jogador {side + 1}</legend>
       <label>Nome<input name={'name' + side} defaultValue={'Jogador ' + (side + 1)} maxLength={40} required /></label>
-      <label>Arquétipo<select name={'archetype' + side} defaultValue={arquétipos[side]}>{arquétipos.map(item => <option key={item}>{item}</option>)}</select></label>
+      <label>Arquétipo<select name={'archetype' + side} defaultValue={arquétipos[side]}>{archetypeOptions.map(item => <option key={item}>{item}</option>)}<option>Sem arquétipo</option></select></label>
       {decks.length > 0 && <label>Deck cadastrado<select name={'savedDeck' + side} value={deckIds[side]} onChange={event => {
         const id = event.target.value;
         setDeckIds(previous => side === 0 ? [id, previous[1]] : [previous[0], id]);
         const selected = decks.find(item => item.id === id);
-        const archetype = arquétipos.find(item => item.toLocaleLowerCase('pt-BR') === selected?.archetype.toLocaleLowerCase('pt-BR'));
+        const archetype = archetypeOptions.find(item => item.toLocaleLowerCase('pt-BR') === selected?.archetype.toLocaleLowerCase('pt-BR'));
         const field = event.target.form?.elements.namedItem('archetype' + side);
         if (archetype && field instanceof HTMLSelectElement) field.value = archetype;
       }}>
@@ -87,6 +92,7 @@ function Setup({ start, hasActive, decks }: { start: (match: Timeline) => void; 
 function Seat({ game, side, flip, resources, send }: { game: Match; side: Side; flip: boolean; resources: string[]; send: (action: Action) => void }) {
   const player = game.players[side];
   const isPuppet = player.archetype === 'Marionetes';
+  const isNecromancer = player.archetype === 'Necromantes';
   const ended = game.endedAt !== null;
   const threads = pool(player, fios).available;
   return <section className={'seat ' + (side === 1 ? 'seat-opponent ' : '') + (flip ? 'rotated' : '')} aria-label={player.name}>
@@ -116,7 +122,7 @@ function Seat({ game, side, flip, resources, send }: { game: Match; side: Side; 
           </article>;
         })}</div>
       </details>
-      <details open={game.pending[side] || undefined}><summary><Sparkles size={17} /> {isPuppet ? 'Servan e Marionetes' : 'Necromantes'} <ChevronRight size={16} /></summary>
+      <details open={game.pending[side] || undefined}><summary><Sparkles size={17} /> {isPuppet ? 'Servan e Marionetes' : isNecromancer ? 'Necromantes' : 'Efeitos e criaturas'} <ChevronRight size={16} /></summary>
         {isPuppet && <div className="ability">
           <label className="check"><input type="checkbox" checked={player.servan} disabled={ended} onChange={() => send({ type: 'servan', side })} /> Servan, o Maestro em campo</label>
           {game.pending[side] && !ended && <div className="notice" role="status"><strong>Servan pode gerar 1 Fio</strong><div className="pool-actions">
@@ -147,7 +153,7 @@ function Seat({ game, side, flip, resources, send }: { game: Match; side: Side; 
           if (text) send({ type: 'note', side, kind: String(data.get('kind')), text });
           event.currentTarget.reset();
         }}>
-          <label>Tipo de registro<select name="kind" disabled={ended}>{(isPuppet ? ['Conexão', 'Controle', 'Marionete Executora', 'Conselheiro do Rei', 'Boneco de Seda', 'Boneco de Umbra', 'Lucy, Obra-Prima', 'Efeito'] : ['Ressurreição', 'Criatura', 'Habilidade', 'Efeito']).map(item => <option key={item}>{item}</option>)}</select></label>
+          <label>Tipo de registro<select name="kind" disabled={ended}>{(isPuppet ? ['Conexão', 'Controle', 'Marionete Executora', 'Conselheiro do Rei', 'Boneco de Seda', 'Boneco de Umbra', 'Lucy, Obra-Prima', 'Efeito'] : isNecromancer ? ['Ressurreição', 'Criatura', 'Habilidade', 'Efeito'] : ['Criatura', 'Habilidade', 'Efeito']).map(item => <option key={item}>{item}</option>)}</select></label>
           <label>Descrição<input name="note" required maxLength={160} disabled={ended} placeholder="Criatura, condição ou duração" /></label>
           <Button type="submit" disabled={ended}>Registrar</Button>
         </form>
